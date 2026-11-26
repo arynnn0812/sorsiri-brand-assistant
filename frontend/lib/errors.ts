@@ -4,8 +4,13 @@ export function friendlyError(message: string | undefined | null): string {
   if (text.includes("429") || text.includes("resource_exhausted") || text.includes("rate limit") || text.includes("quota")) {
     return "The Gemini free-tier rate limit was reached. Wait a minute and try again.";
   }
-  if (text.includes("high demand") || text.includes("unavailable") || text.includes("overloaded")) {
-    return "Gemini is overloaded right now (high demand). Please try again in a minute.";
+  if (
+    text.includes("high demand") ||
+    text.includes("unavailable") ||
+    text.includes("overloaded") ||
+    text.includes("all models from fallbackmodel failed")
+  ) {
+    return "Gemini is overloaded right now (high demand on Google's side). Please try again in a minute.";
   }
   if (text.includes("401") || text.includes("403") || text.includes("api key") || text.includes("permission")) {
     return "The Gemini API key was rejected. Check GEMINI_API_KEY in backend/.env.";

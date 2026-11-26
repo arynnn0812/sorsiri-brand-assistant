@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import logging
+
 from pydantic_ai import Agent, RunContext
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.google import GoogleModel
@@ -17,6 +20,17 @@ from app.tools.brand_tools import register_brand_tools
 
 BrandDeps = StateDeps[BrandBrief]
 
+logger = logging.getLogger(__name__)
+
+
+def _log_and_fall_back(exc: Exception) -> bool:
+    """Log why a model failed (so the terminal shows 503 vs 429 vs bad key), then decide on fallback."""
+    if isinstance(exc, ModelHTTPError):
+        logger.warning("Model %s failed: HTTP %s %s", exc.model_name, exc.status_code, str(exc.body)[:200])
+    else:
+        logger.warning("Model call failed: %s", exc)
+    return isinstance(exc, ModelAPIError)
+
 
 def build_model(settings: Settings) -> Model:
     """Gemini via the Gemini API (Google AI Studio key). The key stays on the server.
@@ -29,7 +43,11 @@ def build_model(settings: Settings) -> Model:
     fallback_name = settings.gemini_fallback_model.strip()
     if not fallback_name or fallback_name == settings.gemini_model:
         return primary
-    return FallbackModel(primary, GoogleModel(fallback_name, provider=provider))
+    return FallbackModel(
+        primary,
+        GoogleModel(fallback_name, provider=provider),
+        fallback_on=_log_and_fall_back,
+    )
 
 
 def build_agent(model: Model | str | None = None) -> Agent[BrandDeps, str]:

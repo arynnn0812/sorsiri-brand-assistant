@@ -20,12 +20,13 @@ export function useAgentErrors() {
     const sub = agent.subscribe({
       onRunInitialized: () => setError(null),
       onRunErrorEvent: ({ event }) => {
-        console.error("[assistant] RUN_ERROR", event.message);
+        console.warn("[assistant] RUN_ERROR", event.message);
         setError(friendlyError(event.message));
       },
       onRunFailed: ({ error: err }) => {
-        console.error("[assistant] run failed", err);
-        setError(friendlyError(err?.message));
+        console.warn("[assistant] run failed", err);
+        // A RUN_ERROR event usually arrives first with the specific reason; keep it.
+        setError((current) => current ?? friendlyError(err?.message));
       },
     });
     return () => sub.unsubscribe();
